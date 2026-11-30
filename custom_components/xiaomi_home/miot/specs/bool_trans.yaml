@@ -63,19 +63,34 @@ translate:
     en:
       'false': 'False'
       'true': 'True'
+    zh-Hant:
+      'false': 假
+      'true': 真
   contact_state:
     en:
       'false': No Contact
       'true': Contact
+    zh-Hant:
+      'false': 分離
+      'true': 接觸
   motion_state:
     en:
       'false': No Motion Detected
       'true': Motion Detected
+    zh-Hant:
+      'false': 無人
+      'true': 有人
   open_close:
     en:
       'false': Close
       'true': Open
+    zh-Hant:
+      'false': 關閉
+      'true': 開啟
   yes_no:
     en:
       'false': 'No'
       'true': 'Yes'
+    zh-Hant:
+      'false': 否
+      'true': 是

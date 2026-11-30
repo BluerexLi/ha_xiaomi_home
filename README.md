@@ -43,8 +43,9 @@ The official repository has had no release since v0.5.0; this fork has carried o
 - **No credentials in logs**: OAuth token refreshes and API errors never log tokens or raw account responses.
 - **Verified cloud TLS**: the public cloud broker's certificate and hostname are verified.
 
-### 7. English Only
-- The integration ships English translations only. Entries created with another language are migrated to English on setup; entity IDs are unchanged.
+### 7. Languages: English and Traditional Chinese
+- The integration ships English and Traditional Chinese (`zh-Hant`) translations: the Home Assistant UI (config and options flows, entity names) and the integration messages. Entries created with any other language are migrated to English on setup; entity IDs are unchanged.
+- Traditional Chinese strings reuse the official v0.5.0 `zh-Hant` text wherever the English source is unchanged; strings added by this fork were translated for this build.
 
 ---
 

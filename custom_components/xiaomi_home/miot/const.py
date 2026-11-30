@@ -75,6 +75,7 @@ DEFAULT_INTEGRATION_LANGUAGE: str = 'en'
 # migrated to English in async_setup_entry.
 INTEGRATION_LANGUAGES = MappingProxyType({
     'en': 'English',
+    'zh-Hant': '\u7e41\u9ad4\u4e2d\u6587',
 })
 
 DEFAULT_COVER_DEAD_ZONE_WIDTH: int = 0

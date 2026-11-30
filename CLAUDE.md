@@ -80,7 +80,7 @@ The integration is built around the `miot/` core package:
 
 **miot_network.py**: Network status monitoring and IP address detection.
 
-**miot_i18n.py**: Translations for entity names and integration messages. This fork ships English only (`INTEGRATION_LANGUAGES` lists only `en`); entries created with another language are migrated to English on setup.
+**miot_i18n.py**: Translations for entity names and integration messages. This fork ships English and Traditional Chinese (`INTEGRATION_LANGUAGES` lists `en` and `zh-Hant`); entries created with any other language are migrated to English on setup. Every language needs `translations/<lang>.json`, `miot/i18n/<lang>.json` and a `bool_trans.yaml` entry with the same structure as `en` (checked by `test/check_rule_format.py`). Write non-ASCII text in `.py` files as `\u` escapes: the quality audit forbids Chinese characters in Python and Markdown.
 
 ### Entity Conversion (specs/specv2entity.py)
 
