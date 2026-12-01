@@ -46,6 +46,7 @@ The official repository has had no release since v0.5.0; this fork has carried o
 ### 7. Languages: English and Traditional Chinese
 - The integration ships English and Traditional Chinese (`zh-Hant`) translations: the Home Assistant UI (config and options flows, entity names) and the integration messages. Entries created with any other language are migrated to English on setup; entity IDs are unchanged.
 - Traditional Chinese strings reuse the official v0.5.0 `zh-Hant` text wherever the English source is unchanged; strings added by this fork were translated for this build.
+- Upstream sync: `.github/workflows/sync_mod_upstream.yaml` runs daily, merges each new raphael1688dev/ha_xiaomi_home release, aligns the zh-Hant files with `scripts/sync_zh_hant.py` (new strings fall back to English and are listed in an issue), runs the rule checks and publishes `<upstream tag>+zht.1`. A merge conflict or failed check opens an issue and publishes nothing.
 
 ---
 

@@ -1,0 +1,153 @@
+name: Sync Mod Upstream (zh-Hant build)
+
+# Follows releases of raphael1688dev/ha_xiaomi_home: merges each new release
+# into main, keeps the Traditional Chinese files aligned, runs the rule
+# checks, and publishes "<upstream tag>+zht.1" so the Marketplace offers it
+# as an update. Conflicts or failed checks open an issue instead.
+
+on:
+  schedule:
+    # 19:17 UTC = 03:17 Asia/Taipei, before the 04:00 HA backup
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Upstream tag to build (default: latest release)'
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-mod-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: raphael1688dev/ha_xiaomi_home
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Find upstream release
+        id: up
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          OURS="${TAG}+zht.1"
+          echo "ours=$OURS" >> "$GITHUB_OUTPUT"
+          if gh release view "$OURS" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Already built $OURS"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream release
+        if: steps.up.outputs.skip == 'false'
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch --no-tags upstream \
+            "refs/tags/${{ steps.up.outputs.tag }}:refs/upstream-tags/${{ steps.up.outputs.tag }}"
+          if git merge --no-edit -m "chore: merge upstream ${{ steps.up.outputs.tag }}" \
+               "refs/upstream-tags/${{ steps.up.outputs.tag }}"; then
+            # GITHUB_TOKEN may not push workflow changes: keep this fork's
+            # .github as it was before the merge
+            if ! git diff --quiet ORIG_HEAD HEAD -- .github; then
+              git rm -r -q .github
+              git checkout ORIG_HEAD -- .github
+              git commit --amend --no-edit
+            fi
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > conflicts.txt
+            git merge --abort
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.up.outputs.skip == 'false' && steps.merge.outputs.ok == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Align zh-Hant files and check rules
+        if: steps.up.outputs.skip == 'false' && steps.merge.outputs.ok == 'true'
+        id: check
+        run: |
+          pip install -q pyyaml pytest pytest-asyncio pytest-dependency zeroconf \
+            paho-mqtt psutil cryptography python-slugify aiohttp
+          python3 scripts/sync_zh_hant.py --report untranslated.md
+          if python3 -m pytest -q -m github test/check_rule_format.py > rule_check.log 2>&1; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push and release
+        if: steps.check.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add custom_components
+          git diff --cached --quiet || git commit -m "chore: align zh-Hant files with upstream ${{ steps.up.outputs.tag }}"
+          git push origin HEAD:main
+          {
+            echo "Based on $UPSTREAM ${{ steps.up.outputs.tag }}, plus Traditional Chinese (zh-Hant) translations."
+            echo
+            echo "Upstream notes: https://github.com/$UPSTREAM/releases/tag/${{ steps.up.outputs.tag }}"
+            if [ -s untranslated.md ]; then
+              echo
+              echo "Strings shown in English until translated:"
+              cat untranslated.md
+            fi
+          } > notes.md
+          gh release create "${{ steps.up.outputs.ours }}" \
+            --repo "${{ github.repository }}" \
+            --target "$(git rev-parse HEAD)" \
+            --title "${{ steps.up.outputs.ours }}" \
+            --notes-file notes.md
+
+      - name: Report untranslated strings
+        if: steps.check.outputs.ok == 'true' && hashFiles('untranslated.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -s untranslated.md ]; then
+            gh issue create --repo "${{ github.repository }}" \
+              --title "[zh-Hant] ${{ steps.up.outputs.tag }}: strings to translate" \
+              --body-file untranslated.md
+          fi
+
+      - name: Report a failed sync
+        if: steps.up.outputs.skip == 'false' && (steps.merge.outputs.ok == 'false' || steps.check.outputs.ok == 'false')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "Automatic sync with $UPSTREAM ${{ steps.up.outputs.tag }} stopped; nothing was pushed or released."
+            if [ -s conflicts.txt ]; then
+              echo; echo "Merge conflicts:"; sed 's/^/- `/; s/$/`/' conflicts.txt
+            fi
+            if [ -f rule_check.log ]; then
+              echo; echo "Rule check output:"; echo '```'; tail -40 rule_check.log; echo '```'
+            fi
+          } > failure.md
+          gh issue create --repo "${{ github.repository }}" \
+            --title "[Sync] ${{ steps.up.outputs.tag }} needs manual merge" \
+            --body-file failure.md
+          exit 1
