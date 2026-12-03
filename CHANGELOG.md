@@ -1,4 +1,16 @@
 # CHANGELOG
+## v0.5.29 (Mod)
+### Fixed
+- Entity IDs you set in Home Assistant are kept. At every start the integration renamed each of its entities to the ID built from the entity's current name, so an ID changed in the entity settings went back at the next start, and a name change (a newer Xiaomi translation, a conversion rule fix, or **Update entity conversion rules**) renamed the entity and broke the automations, scripts and dashboards that used its ID. Now only IDs in a legacy format are moved to the current one: the format of the official integration and of this fork before r17, such as `sensor.miaomiaoc_cn_123456_t2_temperature_p_2_1`.
+  - After updating, no entity is renamed except those still in that legacy format, for example when coming from the official integration. An entity whose name changes keeps its ID; new entities get IDs from their current names as before.
+  - IDs that earlier versions already reverted or renamed stay as they are now. Set them again in the entity settings, and they are kept from now on.
+
+## v0.5.28 (Mod)
+### Fixed
+- Fixes to the conversion rules (`spec_modify.yaml`, `spec_filter.yaml`, `spec_add.json`, `multi_lang.json`) reach devices that are already set up. A parsed device spec was cached for good, so a fix shipped in a release, such as the scaled values of `chint1.valve.lcd` (v0.5.8), the air-dry mode of `xiaomi.humidifier.600` (v0.5.12) or the 1 ppm CO2 of `miaomiaoce.airm.co2`, only applied after **Update entity conversion rules** in the integration's options. Each cached spec now records the rules that applied to it, and a device whose rules changed is converted again at the next start. Reported in XiaoMi/ha_xiaomi_home#1887.
+  - After updating to this version, the devices that have such a rule are converted again once at the first start, which downloads their spec. Their entity names, and with them their entity IDs, can change where a rule fix or a newer Xiaomi translation renames them, as with **Update entity conversion rules**. Other devices keep their cached conversion.
+  - If a spec cannot be downloaded, for example while offline, the cached conversion is kept and tried again at the next start.
+
 ## v0.5.27 (Mod)
 ### Fixed
 - Event arguments that share a description no longer overwrite each other. Devices whose cloud spec has no translations, such as `xiaomi.lock.d100e`, describe every argument as "NA", so a lock event kept only its last argument and lost, for example, the operation ID. Arguments with a shared description are now named after their spec name, with the argument's ID added when that is shared too; arguments with a unique description keep their name. Contributed by @Alexander683 (from XiaoMi/ha_xiaomi_home#1881).
