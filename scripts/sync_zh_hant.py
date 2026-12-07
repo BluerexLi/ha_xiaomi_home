@@ -69,7 +69,7 @@ def sync_languages_const() -> bool:
     if f"'{LANG}'" in text:
         return False
     pattern = re.compile(
-        r"(INTEGRATION_LANGUAGES = MappingProxyType\(\{\n(?:.*\n)*?)(\}\))")
+        r'(INTEGRATION_LANGUAGES = MappingProxyType\(\{\n(?:.*\n)*?)(\}\))')
     match = pattern.search(text)
     if not match:
         raise SystemExit('INTEGRATION_LANGUAGES block not found in const.py')
